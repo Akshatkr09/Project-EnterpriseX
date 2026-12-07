@@ -1,0 +1,17 @@
+{
+  "name": "enterprisex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EnterpriseX - integrated finance, procurement, inventory and sales ERP",
+  "scripts": {
+    "install:all": "npm --prefix apps/api install && npm --prefix apps/web install && python -m pip install -r apps/finance/requirements-dev.txt",
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:finance": "cd apps/finance && uvicorn app.main:app --reload --port 8005",
+    "build": "npm --prefix apps/api run build && npm --prefix apps/web run build",
+    "test": "npm --prefix apps/api test && npm --prefix apps/web test",
+    "test:finance": "cd apps/finance && python -m pytest -q",
+    "db:migrate": "npm --prefix apps/api run db:migrate",
+    "db:seed": "npm --prefix apps/api run db:seed"
+  }
+}
