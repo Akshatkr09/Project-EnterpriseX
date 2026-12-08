@@ -630,6 +630,11 @@ export const openApiDocument = {
         responses: { 200: ok("Audit page") },
       }),
     },
+    "/incidents/diagnostics": {
+      get: operation("System", "Consistency sweep for ledger, invoices, stock, workflow and jobs", {
+        responses: { 200: ok("Diagnostics"), 403: errorResponse },
+      }),
+    },
     "/integrations/jobs": {
       get: operation("Integrations", "Background job queue", { parameters: pageParams, responses: { 200: ok("Job page") } }),
     },

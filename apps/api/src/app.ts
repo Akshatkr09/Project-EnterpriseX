@@ -22,6 +22,7 @@ import { financeRouter } from "./modules/finance/finance.routes.js";
 import { approvalsRouter } from "./modules/approvals/approvals.routes.js";
 import { reportsRouter } from "./modules/reports/reports.routes.js";
 import { auditRouter } from "./modules/audit/audit.routes.js";
+import { incidentsRouter } from "./modules/incidents/incidents.routes.js";
 import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
 import { integrationsRouter, documentsRouter } from "./modules/integrations/integrations.routes.js";
 import { webhooksRouter } from "./modules/webhooks/webhooks.routes.js";
@@ -119,6 +120,7 @@ app.use("/api/v1/finance", financeRouter);
 app.use("/api/v1/approvals", approvalsRouter);
 app.use("/api/v1/reports", reportsRouter);
 app.use("/api/v1/audit", auditRouter);
+app.use("/api/v1/incidents", incidentsRouter);
 app.use("/api/v1/integrations", integrationsRouter);
 app.use("/api/v1/documents", documentsRouter);
 

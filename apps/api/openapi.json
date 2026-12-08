@@ -3233,6 +3233,34 @@
         }
       }
     },
+    "/incidents/diagnostics": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Consistency sweep for ledger, invoices, stock, workflow and jobs",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Diagnostics"
+          },
+          "403": {
+            "description": "Error response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/integrations/jobs": {
       "get": {
         "tags": [
