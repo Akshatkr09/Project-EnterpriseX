@@ -94,15 +94,15 @@ incidentsRouter.get(
         LIMIT 100
       `,
       prisma.$queryRaw<
-        Array<{ id: string; number: string; lineTotal: string; subtotal: string }>
+        Array<{ id: string; number: string; lineTotal: string; total: string }>
       >`
         SELECT vi.id, vi.number, SUM(vil."lineTotal")::text AS "lineTotal",
-               vi.subtotal::text AS subtotal
+               vi.total::text AS total
         FROM "VendorInvoice" vi
         JOIN "VendorInvoiceLine" vil ON vil."invoiceId" = vi.id
         WHERE vi."organizationId" = ${organizationId}
-        GROUP BY vi.id, vi.number, vi.subtotal
-        HAVING SUM(vil."lineTotal") <> vi.subtotal
+        GROUP BY vi.id, vi.number, vi.total
+        HAVING SUM(vil."lineTotal") <> vi.total
         LIMIT 100
       `,
       prisma.$queryRaw<
@@ -179,7 +179,7 @@ incidentsRouter.get(
       finding(
         "invoice_totals",
         "Invoice total mismatches",
-        "Vendor invoice total must equal subtotal + tax, and the sum of its lines must equal the subtotal.",
+        "Vendor invoice total must equal subtotal + tax, and the sum of its gross line totals must equal the invoice total.",
         [...badInvoiceTotals, ...postingMismatch],
       ),
       finding(
