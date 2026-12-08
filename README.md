@@ -104,6 +104,23 @@ npm run build                     # API tsc + Next.js production build
 
 The API suite uses a dedicated `enterprisex_test` database, truncates it once per run, then
 exercises auth, RBAC, P2P, O2C, stock, idempotency, HMAC webhooks and replay protection.
+Prepare it once:
+
+```bash
+docker compose up -d db
+docker compose exec -T db createdb -U enterprisex enterprisex_test
+cd apps/api
+
+# bash
+DATABASE_URL=postgresql://enterprisex:enterprisex@127.0.0.1:5450/enterprisex_test?schema=public \
+  npx prisma db push --force-reset
+
+# PowerShell
+$env:DATABASE_URL="postgresql://enterprisex:enterprisex@127.0.0.1:5450/enterprisex_test?schema=public"
+npx prisma db push --force-reset
+```
+
+Never point the test suite at the development database — it truncates every table it finds.
 
 ## Business behaviour worth knowing
 
