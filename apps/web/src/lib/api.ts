@@ -17,8 +17,22 @@ export class ApiError extends Error {
   }
 }
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:4000/api/v1";
+// The Render URL is baked in so a stale/missing Vercel environment variable can
+// never point the browser at a hostname that does not exist (that hostname is a
+// plain-text 404 with no CORS headers, which shows up as "Unable to sign in").
+const PRODUCTION_API_URL = "https://project-enterprisex-1.onrender.com/api/v1";
+const UNUSABLE_HOSTS = ["enterprisex-api.onrender.com"];
+
+function resolveBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+  if (configured && !UNUSABLE_HOSTS.some((host) => configured.includes(host))) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "production") return PRODUCTION_API_URL;
+  return "http://localhost:4000/api/v1";
+}
+
+const BASE_URL = resolveBaseUrl();
 
 const TOKEN_KEY = "enterprisex.accessToken";
 let accessToken: string | null = null;

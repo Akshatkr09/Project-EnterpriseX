@@ -33,6 +33,12 @@ const schema = z.object({
   MOCK_VENDOR_API_URL: z.string().default("http://localhost:4000/api/v1/mock/vendor-api"),
   MOCK_EMAIL_MODE: z.string().default("console"),
   CORS_ORIGINS: z.string().default("http://localhost:3100,http://127.0.0.1:3100"),
+  // Creates the demo organization/users when the database has no users yet.
+  // Safe to leave on: it is a single count query once data exists.
+  AUTO_SEED_DEMO: z
+    .string()
+    .default("true")
+    .transform((value) => value !== "false"),
 });
 
 const parsed = schema.safeParse(process.env);

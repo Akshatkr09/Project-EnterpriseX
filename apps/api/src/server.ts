@@ -4,6 +4,7 @@ import { logger } from "./core/logger.js";
 import { prisma } from "./core/db.js";
 import { closeRedis } from "./core/redis.js";
 import { startJobWorker, stopJobWorker } from "./services/jobs.service.js";
+import { seedDemoData } from "./seed/demo-data.js";
 
 const server = app.listen(config.port, () => {
   logger.info("EnterpriseX API listening", {
@@ -11,6 +12,16 @@ const server = app.listen(config.port, () => {
     environment: config.NODE_ENV,
   });
   startJobWorker();
+
+  if (config.AUTO_SEED_DEMO) {
+    void seedDemoData()
+      .then(() => logger.info("Demo data check complete"))
+      .catch((error) => {
+        logger.warn("Demo seed skipped", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+  }
 });
 
 let shuttingDown = false;

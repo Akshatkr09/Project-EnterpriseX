@@ -29,7 +29,13 @@ import { webhooksRouter } from "./modules/webhooks/webhooks.routes.js";
 import { mockRouter } from "./modules/mock/mock.routes.js";
 import { health } from "./modules/health/health.routes.js";
 
+// The Vercel project's production domain and its per-deployment preview URLs
+// (`project-enterprise-<hash>-<scope>.vercel.app`). Keeping these here means a
+// preview deployment works even when `CORS_ORIGINS` was not updated for it.
+const BUILT_IN_ORIGIN_PATTERNS = [/^https:\/\/project-enterprise[a-z0-9-]*\.vercel\.app$/i];
+
 const isAllowedOrigin = (origin: string) =>
+  BUILT_IN_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin)) ||
   config.corsOrigins.some((allowed) => {
     if (allowed === origin) return true;
     if (!allowed.includes("*")) return false;

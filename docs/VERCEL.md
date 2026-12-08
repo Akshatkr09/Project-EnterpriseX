@@ -167,6 +167,7 @@ The data endpoints require `x-internal-token`; without it they return `401`, whi
    | `STORAGE_DIR` | `/tmp/storage` (ephemeral) |
    | `MOCK_VENDOR_API_URL` | `https://YOUR-API-SERVICE.onrender.com/api/v1/mock/vendor-api` |
    | `MOCK_EMAIL_MODE` | `console` |
+    | `AUTO_SEED_DEMO` | `true` (default). Creates the demo data when the database has no users |
 
    Generate secrets:
    ```bash
@@ -175,6 +176,10 @@ The data endpoints require `x-internal-token`; without it they return `401`, whi
 
    `CORS_ORIGINS` accepts exact origins and `*` wildcards. `https://*.vercel.app` allows preview
    deployments; replace it with only your custom domain later if you prefer.
+
+   The API also accepts this project's Vercel domains out of the box
+   (`https://project-enterprise*.vercel.app`), so a preview deployment works even if you forget
+   to update `CORS_ORIGINS`.
 
 4. **Create Web Service**. When it is live, copy its **real** URL from the Render service page
    (for example `https://enterprisex-api-a1b2.onrender.com`). Use that value everywhere
@@ -194,10 +199,28 @@ The data endpoints require `x-internal-token`; without it they return `401`, whi
 
    Free Render services sleep after inactivity; the first request can take 30–60 seconds.
 
-## 5. Apply migrations and (optionally) seed demo data
+## 5. Demo data (seeded automatically)
 
-The API image applies migrations automatically. If you want to run them yourself, or you want the
-demo users and sample transactions, run these from your machine against Neon:
+The API image applies migrations at boot, then seeds the demo organization the first time it
+starts against an empty database. A few seconds after `EnterpriseX API listening` the Render log
+shows:
+
+```text
+Seed complete.
+Demo users (password: Password123!):
+```
+
+That creates the demo org, 6 users, vendors, purchase/sales orders, invoices, payments, journal
+entries and one intentionally failed email job.
+
+Control it with `AUTO_SEED_DEMO` (default `true`); set it to `false` on a database that holds real
+data. Once users exist the check is a single `count` query per boot.
+
+Demo users (password `Password123!`):
+
+`admin@`, `manager@`, `finance@`, `procurement@`, `warehouse@`, `sales@` + `enterprisex.dev`.
+
+If you want to seed manually (the same code path), run from your machine against Neon:
 
 ```bash
 cd apps/api
@@ -218,13 +241,6 @@ $env:DATABASE_URL="postgresql://...neon.tech/enterprisex?sslmode=require"
 npx prisma migrate deploy
 npx tsx prisma/seed.ts
 ```
-
-Demo users (password `Password123!`):
-
-`admin@`, `manager@`, `finance@`, `procurement@`, `warehouse@`, `sales@` + `enterprisex.dev`.
-
-The seed is idempotent: it skips if the demo organization already exists. **Do not run the seed on
-a database that contains real data.**
 
 ## 6. Deploy the frontend (Vercel)
 
@@ -398,7 +414,8 @@ To avoid deploying a red build, enable **Auto-Deploy: After CI Checks Pass** in 
 | Build fails on `pydantic-core` / PyO3 with Python 3.14 | Render default Python has no matching wheel | set `PYTHON_VERSION=3.12.8`, redeploy |
 | `FATAL: terminating connection due to administrator command` during `prisma migrate deploy` | Neon restarted/suspended the compute or the role password was reset mid-deploy | redeploy; migrations are transactional. If it repeats, run `prisma migrate deploy` manually against the direct URL |
 | API logs `listening`, then receives `SIGTERM` | Render replaced/restarted the instance (deploy, env save, health check) | check the service's Events tab; set Health Check Path to `/health/ready`; confirm the service is **Live** |
-| API works but login returns 401 | database has no demo data | run `npx tsx prisma/seed.ts` against the Neon URL from your machine |
+| API works but login returns 401 | database has no demo data | redeploy the API (auto-seed runs at boot) or run `npx tsx prisma/seed.ts` against the Neon URL |
+| Login still uses `enterprisex-api.onrender.com` | an old web build | the current web code ignores that placeholder; redeploy the web app, hard-reload |
 | Render URL returns `Not Found` while the service looks deployed | service is a **Private Service** (no public URL), or you copied a different service name | create/use a **Web Service**; copy the URL shown on its dashboard page |
 | Uploaded documents disappear | Render container filesystem is ephemeral | add a Render Disk (and fix ownership) or implement S3 storage |
 | Login works but all data calls 403 | user lacks the permission for that module | use an appropriate demo role |
