@@ -396,6 +396,10 @@ To avoid deploying a red build, enable **Auto-Deploy: After CI Checks Pass** in 
 | Finance logs prepared-statement errors | pooled PgBouncer connection | use the direct Neon URL (no `-pooler`) |
 | First request takes ~1 minute | Render free instance sleeping | expected; use Starter for always-on |
 | Build fails on `pydantic-core` / PyO3 with Python 3.14 | Render default Python has no matching wheel | set `PYTHON_VERSION=3.12.8`, redeploy |
+| `FATAL: terminating connection due to administrator command` during `prisma migrate deploy` | Neon restarted/suspended the compute or the role password was reset mid-deploy | redeploy; migrations are transactional. If it repeats, run `prisma migrate deploy` manually against the direct URL |
+| API logs `listening`, then receives `SIGTERM` | Render replaced/restarted the instance (deploy, env save, health check) | check the service's Events tab; set Health Check Path to `/health/ready`; confirm the service is **Live** |
+| API works but login returns 401 | database has no demo data | run `npx tsx prisma/seed.ts` against the Neon URL from your machine |
+| Render URL returns `Not Found` while the service looks deployed | service is a **Private Service** (no public URL), or you copied a different service name | create/use a **Web Service**; copy the URL shown on its dashboard page |
 | Uploaded documents disappear | Render container filesystem is ephemeral | add a Render Disk (and fix ownership) or implement S3 storage |
 | Login works but all data calls 403 | user lacks the permission for that module | use an appropriate demo role |
 | Background job never runs | Render free service sleeps | expected; jobs run while the API is awake |
