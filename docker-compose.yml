@@ -60,7 +60,6 @@ services:
       start_period: 15s
       retries: 5
     restart: unless-stopped
-    read_only: true
     security_opt:
       - no-new-privileges:true
 
@@ -144,6 +143,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-enterprisex}:${POSTGRES_PASSWORD:-enterprisex}@db:5432/${POSTGRES_DB:-enterprisex}?schema=public
     depends_on:
       db:
+        condition: service_healthy
+      api:
         condition: service_healthy
 
 volumes:
