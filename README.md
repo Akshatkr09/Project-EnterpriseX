@@ -70,6 +70,9 @@ Endpoints once the stack is up:
 - Swagger UI: <http://127.0.0.1:4000/docs> (spec at `/api/v1/openapi.json`)
 - Health: `/health/live`, `/health/ready`; Prometheus text at `/metrics`
 
+The demo seed intentionally leaves one failed email job so you can demonstrate the retry flow and
+the incident diagnostics (`GET /api/v1/incidents/diagnostics`).
+
 ## Local development (without containers for the apps)
 
 Prerequisites: Node.js 22+, Python 3.12+, Docker (for Postgres and Redis only).
