@@ -93,8 +93,13 @@ Deploy finance first so the API can be pointed at its URL.
 
    | Key | Value |
    | --- | --- |
+   | `PYTHON_VERSION` | `3.12.8` (Render defaults to 3.14, which has no pydantic-core wheel) |
    | `FINANCE_DATABASE_URL` | your Neon **direct** connection string |
    | `FINANCE_SERVICE_TOKEN` | a long random secret (save it; the API needs the same value) |
+
+   The repository also contains a `.python-version` file so new services pick Python 3.12
+   automatically. If the build log says `Using Python version 3.14.x`, the env var is missing or the
+   service was created before the file was pushed — set it manually and redeploy.
 
    Optional: `FINANCE_DATABASE_SSL` overrides TLS detection (`require`, `verify-full`, `disable`).
    Leave it unset for normal Neon/Render use.
@@ -380,6 +385,7 @@ To avoid deploying a red build, enable **Auto-Deploy: After CI Checks Pass** in 
 | Finance reports `SSL required` / cannot connect | pooled URL or TLS disabled | use the direct URL; set `FINANCE_DATABASE_SSL=require` |
 | Finance logs prepared-statement errors | pooled PgBouncer connection | use the direct Neon URL (no `-pooler`) |
 | First request takes ~1 minute | Render free instance sleeping | expected; use Starter for always-on |
+| Build fails on `pydantic-core` / PyO3 with Python 3.14 | Render default Python has no matching wheel | set `PYTHON_VERSION=3.12.8`, redeploy |
 | Uploaded documents disappear | Render container filesystem is ephemeral | add a Render Disk (and fix ownership) or implement S3 storage |
 | Login works but all data calls 403 | user lacks the permission for that module | use an appropriate demo role |
 | Background job never runs | Render free service sleeps | expected; jobs run while the API is awake |
