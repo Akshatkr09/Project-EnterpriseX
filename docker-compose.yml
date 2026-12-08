@@ -1,12 +1,14 @@
 name: enterprisex
 
+x-postgres-env: &postgres-env
+  POSTGRES_USER: ${POSTGRES_USER:-enterprisex}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-enterprisex}
+  POSTGRES_DB: ${POSTGRES_DB:-enterprisex}
+
 services:
   db:
     image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-enterprisex}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-enterprisex}
-      POSTGRES_DB: ${POSTGRES_DB:-enterprisex}
+    environment: *postgres-env
     ports:
       - "${POSTGRES_PORT:-5450}:5432"
     volumes:
@@ -32,6 +34,119 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # ---------------------------------------------------------------------------
+  # Read-only reporting/analytics service. Not published to the host: only the
+  # API reaches it over the private compose network on http://finance:8000.
+  # ---------------------------------------------------------------------------
+  finance:
+    build:
+      context: ./apps/finance
+    environment:
+      FINANCE_DATABASE_URL: postgresql://${POSTGRES_USER:-enterprisex}:${POSTGRES_PASSWORD:-enterprisex}@db:5432/${POSTGRES_DB:-enterprisex}
+      FINANCE_SERVICE_TOKEN: ${FINANCE_SERVICE_TOKEN:-dev-internal-token-change-me}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      NODE_ENV: production
+      APP_NAME: ${APP_NAME:-EnterpriseX}
+      APP_URL: ${APP_URL:-http://localhost:3100}
+      API_PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-enterprisex}:${POSTGRES_PASSWORD:-enterprisex}@db:5432/${POSTGRES_DB:-enterprisex}?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-me-0000000000000000000000000000}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-me-000000000000000000000000000}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3100}
+      FINANCE_SERVICE_URL: http://finance:8000
+      FINANCE_SERVICE_TOKEN: ${FINANCE_SERVICE_TOKEN:-dev-internal-token-change-me}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-dev-webhook-secret-change-me}
+      STORAGE_DIR: /app/storage
+      MOCK_VENDOR_API_URL: ${MOCK_VENDOR_API_URL:-http://api:4000/api/v1/mock/vendor-api}
+      MOCK_EMAIL_MODE: ${MOCK_EMAIL_MODE:-console}
+    ports:
+      - "${API_PORT:-4000}:4000"
+    volumes:
+      - api-storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      finance:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4000/health/ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        # Baked into the browser bundle at build time. Point it at the public
+        # API origin for staging/production.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
+    environment:
+      NODE_ENV: production
+      PORT: 3100
+    ports:
+      - "${WEB_PORT:-3100}:3100"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3100/login"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  # Demo data loader. Run explicitly, never on `up`:
+  #   docker compose --profile seed run --rm seed
+  seed:
+    profiles: ["seed"]
+    build:
+      context: ./apps/api
+      target: seed
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER:-enterprisex}:${POSTGRES_PASSWORD:-enterprisex}@db:5432/${POSTGRES_DB:-enterprisex}?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   redis-data:
+  api-storage:

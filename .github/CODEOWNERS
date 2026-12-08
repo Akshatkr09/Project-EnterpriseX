@@ -1,0 +1,9 @@
+# Default owners for everything in the repository.
+* @Akshatkr09
+
+# Sensitive boundaries: auth, ledger, infrastructure and CI.
+/apps/api/src/modules/auth/ @Akshatkr09
+/apps/api/src/modules/finance/ @Akshatkr09
+/apps/api/src/core/ @Akshatkr09
+/.github/ @Akshatkr09
+/docker-compose.yml @Akshatkr09
