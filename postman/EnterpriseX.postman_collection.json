@@ -1,0 +1,269 @@
+{
+  "info": {
+    "_postman_id": "3f1c9a52-8f2e-4a33-9a1e-202612070001",
+    "name": "EnterpriseX ERP API",
+    "description": "End-to-end collection for the EnterpriseX Express API. Start with Auth > Login, then System > Reference data; ids are captured into collection variables. The demo seed password is Password123!.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "email", "value": "admin@enterprisex.dev" },
+    { "key": "password", "value": "Password123!" },
+    { "key": "warehouseId", "value": "" },
+    { "key": "vendorId", "value": "" },
+    { "key": "itemId", "value": "" },
+    { "key": "secondItemId", "value": "" },
+    { "key": "poId", "value": "" },
+    { "key": "poLineId", "value": "" },
+    { "key": "vendorInvoiceId", "value": "" },
+    { "key": "salesOrderId", "value": "" },
+    { "key": "salesInvoiceId", "value": "" },
+    { "key": "approvalId", "value": "" },
+    { "key": "journalId", "value": "" },
+    { "key": "jobId", "value": "" },
+    { "key": "documentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        { "name": "Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/health/live", "description": "Unauthenticated liveness probe." } },
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" } },
+        { "name": "Metrics", "request": { "method": "GET", "url": "{{baseUrl}}/metrics" } },
+        {
+          "name": "Reference data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('warehouseId', body.warehouses[0].id);",
+                  "pm.collectionVariables.set('vendorId', body.vendors[0].id);",
+                  "pm.collectionVariables.set('itemId', body.items[0].id);",
+                  "pm.collectionVariables.set('secondItemId', (body.items[1] || body.items[0]).id);",
+                  "pm.test('reference data returned', () => pm.expect(body.warehouses.length).to.be.greaterThan(0));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/meta" }
+        },
+        { "name": "Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "pm.test('access token issued', () => pm.expect(body.accessToken).to.be.a('string'));",
+                  "pm.test('refresh cookie set', () => pm.expect(pm.cookies.has('ex_refresh')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Returns an access token and sets the rotating httpOnly ex_refresh cookie."
+          }
+        },
+        { "name": "Current user", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } },
+        { "name": "Refresh", "request": { "method": "POST", "url": "{{baseUrl}}/auth/refresh", "description": "Uses the refresh cookie; stores the new access token." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"] } }] },
+        { "name": "Logout", "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" } }
+      ]
+    },
+    {
+      "name": "Purchasing",
+      "item": [
+        { "name": "List vendors", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/vendors?page=1&pageSize=25", "host": ["{{baseUrl}}"], "path": ["vendors"], "query": [{ "key": "page", "value": "1" }, { "key": "pageSize", "value": "25" }] } } },
+        {
+          "name": "Create vendor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"code\": \"VEN-PM-01\",\n  \"name\": \"Postman Supplies\",\n  \"email\": \"sales@postman-supplies.example\",\n  \"phone\": \"+91 90000 00000\",\n  \"taxId\": \"29ABCDE1234F1Z5\",\n  \"address\": \"Bengaluru, India\"\n}" },
+            "url": "{{baseUrl}}/vendors"
+          }
+        },
+        {
+          "name": "Create purchase order",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('poId', body.id);", "pm.collectionVariables.set('poLineId', body.lines[0].id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}", "description": "Optional: safe to retry with the same key." }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"vendorId\": \"{{vendorId}}\",\n  \"warehouseId\": \"{{warehouseId}}\",\n  \"expectedDate\": \"2026-12-31\",\n  \"notes\": \"Postman demo order\",\n  \"lines\": [\n    { \"itemId\": \"{{itemId}}\", \"quantity\": 10, \"unitPrice\": 250, \"taxRate\": 18 }\n  ]\n}" },
+            "url": "{{baseUrl}}/purchase-orders"
+          }
+        },
+        { "name": "List purchase orders", "request": { "method": "GET", "url": "{{baseUrl}}/purchase-orders?page=1&pageSize=25" } },
+        { "name": "Get purchase order", "request": { "method": "GET", "url": "{{baseUrl}}/purchase-orders/{{poId}}" } },
+        { "name": "Submit purchase order", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"note\": \"please approve\"\n}" }, "url": "{{baseUrl}}/purchase-orders/{{poId}}/submit" } },
+        {
+          "name": "Approve purchase order",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('approved', () => pm.expect(pm.response.json().status).to.eql('APPROVED'));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"note\": \"approved in Postman\"\n}" }, "url": "{{baseUrl}}/purchase-orders/{{poId}}/approve" }
+        },
+        {
+          "name": "Post goods receipt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"poId\": \"{{poId}}\",\n  \"lines\": [\n    { \"poLineId\": \"{{poLineId}}\", \"quantity\": 10 }\n  ]\n}" },
+            "url": "{{baseUrl}}/goods-receipts"
+          }
+        },
+        { "name": "List goods receipts", "request": { "method": "GET", "url": "{{baseUrl}}/goods-receipts?page=1&pageSize=25" } },
+        {
+          "name": "Create vendor invoice (three-way match)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('vendorInvoiceId', pm.response.json().id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"poId\": \"{{poId}}\",\n  \"vendorRef\": \"INV-PM-0001\",\n  \"invoiceDate\": \"2026-12-07\",\n  \"dueDate\": \"2027-01-06\",\n  \"notes\": \"Postman invoice\"\n}" },
+            "url": "{{baseUrl}}/vendor-invoices"
+          }
+        },
+        { "name": "List vendor invoices", "request": { "method": "GET", "url": "{{baseUrl}}/vendor-invoices?page=1&pageSize=25" } }
+      ]
+    },
+    {
+      "name": "Sales",
+      "item": [
+        {
+          "name": "Create sales order",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('salesOrderId', pm.response.json().id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"warehouseId\": \"{{warehouseId}}\",\n  \"customerName\": \"Postman Retail\",\n  \"customerEmail\": \"buyer@postman-retail.example\",\n  \"lines\": [\n    { \"itemId\": \"{{itemId}}\", \"quantity\": 2, \"unitPrice\": 399, \"taxRate\": 18 }\n  ]\n}" },
+            "url": "{{baseUrl}}/sales-orders"
+          }
+        },
+        { "name": "List sales orders", "request": { "method": "GET", "url": "{{baseUrl}}/sales-orders?page=1&pageSize=25" } },
+        { "name": "Confirm sales order", "request": { "method": "POST", "url": "{{baseUrl}}/sales-orders/{{salesOrderId}}/confirm" } },
+        {
+          "name": "Issue sales invoice",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('salesInvoiceId', pm.response.json().id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"invoiceDate\": \"2026-12-07\",\n  \"dueDate\": \"2027-01-06\"\n}" }, "url": "{{baseUrl}}/sales-orders/{{salesOrderId}}/invoice" }
+        },
+        { "name": "List sales invoices", "request": { "method": "GET", "url": "{{baseUrl}}/sales-invoices?page=1&pageSize=25" } }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        { "name": "Balances", "request": { "method": "GET", "url": "{{baseUrl}}/inventory/balances?page=1&pageSize=50" } },
+        { "name": "Movements", "request": { "method": "GET", "url": "{{baseUrl}}/inventory/movements?page=1&pageSize=50" } },
+        {
+          "name": "Adjust stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemId\": \"{{itemId}}\",\n  \"warehouseId\": \"{{warehouseId}}\",\n  \"quantity\": 5,\n  \"unitCost\": 250,\n  \"reason\": \"Cycle count correction\"\n}" },
+            "url": "{{baseUrl}}/inventory/adjustments"
+          }
+        },
+        { "name": "List items", "request": { "method": "GET", "url": "{{baseUrl}}/items?page=1&pageSize=25" } }
+      ]
+    },
+    {
+      "name": "Payments and Finance",
+      "item": [
+        {
+          "name": "Pay vendor invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"invoiceType\": \"PURCHASE\",\n  \"invoiceId\": \"{{vendorInvoiceId}}\",\n  \"amount\": 1000,\n  \"method\": \"BANK_TRANSFER\",\n  \"reference\": \"PMT-PM-0001\"\n}" },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "Receive customer payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"invoiceType\": \"SALES\",\n  \"invoiceId\": \"{{salesInvoiceId}}\",\n  \"amount\": 500,\n  \"method\": \"CARD\",\n  \"reference\": \"PMT-IN-0001\"\n}" },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        { "name": "List payments", "request": { "method": "GET", "url": "{{baseUrl}}/payments?page=1&pageSize=25" } },
+        { "name": "Chart of accounts", "request": { "method": "GET", "url": "{{baseUrl}}/finance/accounts" } },
+        { "name": "Journal entries", "request": { "method": "GET", "url": "{{baseUrl}}/finance/journal-entries?page=1&pageSize=25" } },
+        {
+          "name": "Post journal entry",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('journalId', pm.response.json().id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"2026-12-07\",\n  \"memo\": \"Postman balanced entry\",\n  \"lines\": [\n    { \"accountCode\": \"1000\", \"debit\": 1000 },\n    { \"accountCode\": \"3000\", \"credit\": 1000 }\n  ]\n}" },
+            "url": "{{baseUrl}}/finance/journal-entries"
+          }
+        },
+        { "name": "Fiscal periods", "request": { "method": "GET", "url": "{{baseUrl}}/finance/fiscal-periods" } }
+      ]
+    },
+    {
+      "name": "Approvals",
+      "item": [
+        {
+          "name": "List pending approvals",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data && body.data[0]) pm.collectionVariables.set('approvalId', body.data[0].id);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/approvals?status=PENDING&page=1&pageSize=25" }
+        },
+        { "name": "Approve request", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"note\": \"approved\"\n}" }, "url": "{{baseUrl}}/approvals/{{approvalId}}/approve" } },
+        { "name": "Reject request", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"note\": \"not budgeted\"\n}" }, "url": "{{baseUrl}}/approvals/{{approvalId}}/reject" } }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        { "name": "Summary", "request": { "method": "GET", "url": "{{baseUrl}}/reports/summary" } },
+        { "name": "Financials", "request": { "method": "GET", "url": "{{baseUrl}}/reports/financials" } },
+        { "name": "Inventory valuation", "request": { "method": "GET", "url": "{{baseUrl}}/reports/inventory" } },
+        { "name": "Ageing", "request": { "method": "GET", "url": "{{baseUrl}}/reports/aging" } },
+        { "name": "Export journal CSV", "request": { "method": "GET", "url": "{{baseUrl}}/reports/export/journal.csv" } }
+      ]
+    },
+    {
+      "name": "Integrations",
+      "item": [
+        {
+          "name": "List background jobs",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data && body.data[0]) pm.collectionVariables.set('jobId', body.data[0].id);"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/integrations/jobs?page=1&pageSize=25" }
+        },
+        { "name": "Retry job", "request": { "method": "POST", "url": "{{baseUrl}}/integrations/jobs/{{jobId}}/retry" } },
+        { "name": "Queue notification", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"to\": \"ops@enterprisex.dev\",\n  \"subject\": \"Postman notification\",\n  \"message\": \"Queued from the API collection\"\n}" }, "url": "{{baseUrl}}/integrations/notifications" } },
+        { "name": "Verify vendor", "request": { "method": "POST", "url": "{{baseUrl}}/integrations/vendors/{{vendorId}}/verify" } },
+        { "name": "Accounting export", "request": { "method": "GET", "url": "{{baseUrl}}/integrations/accounting/export" } },
+        { "name": "Audit trail", "request": { "method": "GET", "url": "{{baseUrl}}/audit?page=1&pageSize=25" } },
+        { "name": "Incident diagnostics", "request": { "method": "GET", "url": "{{baseUrl}}/incidents/diagnostics", "description": "Ledger, invoice, stock, workflow and job consistency sweep." } }
+      ]
+    }
+  ]
+}
