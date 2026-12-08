@@ -12,6 +12,7 @@ const schema = z.object({
   APP_NAME: z.string().default("EnterpriseX"),
   APP_URL: z.string().default("http://localhost:3100"),
   API_PORT: z.coerce.number().int().positive().default(4000),
+  PORT: z.coerce.number().int().positive().optional(),
   DATABASE_URL: z
     .string()
     .default("postgresql://enterprisex:enterprisex@localhost:5432/enterprisex?schema=public"),
@@ -24,6 +25,7 @@ const schema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
+  COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
   FINANCE_SERVICE_URL: z.string().default("http://localhost:8005"),
   FINANCE_SERVICE_TOKEN: z.string().default("dev-internal-token-change-me"),
   WEBHOOK_SECRET: z.string().default("dev-webhook-secret-change-me"),
@@ -45,6 +47,7 @@ if (!parsed.success) {
 
 export const config = {
   ...parsed.data,
+  port: parsed.data.PORT ?? parsed.data.API_PORT,
   isProd: parsed.data.NODE_ENV === "production",
   corsOrigins: parsed.data.CORS_ORIGINS.split(",")
     .map((origin) => origin.trim())

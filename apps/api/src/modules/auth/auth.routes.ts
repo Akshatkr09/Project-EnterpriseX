@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { CookieOptions, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -35,14 +35,19 @@ function publicUser(user: {
   };
 }
 
-function setRefreshCookie(res: Response, token: string) {
-  res.cookie(REFRESH_COOKIE, token, {
+function refreshCookieOptions(): CookieOptions {
+  return {
     httpOnly: true,
-    secure: config.COOKIE_SECURE,
-    sameSite: "lax",
+    // SameSite=None is only honoured by browsers on Secure connections.
+    secure: config.COOKIE_SECURE || config.COOKIE_SAME_SITE === "none",
+    sameSite: config.COOKIE_SAME_SITE,
     path: "/api/v1/auth",
     maxAge: config.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
-  });
+  };
+}
+
+function setRefreshCookie(res: Response, token: string) {
+  res.cookie(REFRESH_COOKIE, token, refreshCookieOptions());
 }
 
 async function issueTokens(user: {
@@ -127,7 +132,11 @@ export const logout = asyncHandler(async (req: Request, res: Response) => {
       .updateMany({ where: { tokenHash: hashToken(token) }, data: { revokedAt: new Date() } })
       .catch(() => undefined);
   }
-  res.clearCookie(REFRESH_COOKIE, { path: "/api/v1/auth" });
+  res.clearCookie(REFRESH_COOKIE, {
+    path: "/api/v1/auth",
+    secure: config.COOKIE_SECURE || config.COOKIE_SAME_SITE === "none",
+    sameSite: config.COOKIE_SAME_SITE,
+  });
   res.json({ ok: true });
 });
 

@@ -5,9 +5,9 @@ import { prisma } from "./core/db.js";
 import { closeRedis } from "./core/redis.js";
 import { startJobWorker, stopJobWorker } from "./services/jobs.service.js";
 
-const server = app.listen(config.API_PORT, () => {
+const server = app.listen(config.port, () => {
   logger.info("EnterpriseX API listening", {
-    port: config.API_PORT,
+    port: config.port,
     environment: config.NODE_ENV,
   });
   startJobWorker();

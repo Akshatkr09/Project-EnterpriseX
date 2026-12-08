@@ -17,6 +17,11 @@ with Docker Desktop (use PowerShell equivalents for the shell snippets).
 The API and finance containers share a private Compose network. In production, bind only Nginx to
 the internet and point `NEXT_PUBLIC_API_URL` at the public HTTPS origin.
 
+> Deploying the frontend to **Vercel** instead of this Compose web container? The Express API,
+> FastAPI service, PostgreSQL, Redis and the background worker are long-running processes that
+> cannot run on Vercel. See [`VERCEL.md`](VERCEL.md) for the supported split: Vercel (web) +
+> Render (api, finance) + Neon (PostgreSQL) + Upstash (Redis).
+
 ## 1. Configuration
 
 Copy the template and replace every placeholder:

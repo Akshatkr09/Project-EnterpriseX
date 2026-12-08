@@ -29,6 +29,14 @@ import { webhooksRouter } from "./modules/webhooks/webhooks.routes.js";
 import { mockRouter } from "./modules/mock/mock.routes.js";
 import { health } from "./modules/health/health.routes.js";
 
+const isAllowedOrigin = (origin: string) =>
+  config.corsOrigins.some((allowed) => {
+    if (allowed === origin) return true;
+    if (!allowed.includes("*")) return false;
+    const pattern = allowed.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    return new RegExp(`^${pattern}$`).test(origin);
+  });
+
 export const app = express();
 
 app.disable("x-powered-by");
@@ -42,7 +50,7 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || config.corsOrigins.includes(origin)) return callback(null, true);
+      if (!origin || isAllowedOrigin(origin)) return callback(null, true);
       return callback(null, false);
     },
     credentials: true,

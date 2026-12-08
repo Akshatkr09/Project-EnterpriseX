@@ -161,6 +161,8 @@ Makefile
 - [`docs/API.md`](docs/API.md) — auth flow, endpoint reference, error format, pagination.
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Compose on a VPS, managed Postgres, TLS, secrets,
   migrations, backups, monitoring, rollback.
+- [`docs/VERCEL.md`](docs/VERCEL.md) — deploy the frontend on Vercel with the API on Render, plus
+  Neon PostgreSQL and Upstash Redis (free-tier friendly).
 - [`docs/INCIDENTS.md`](docs/INCIDENTS.md) — diagnostics endpoint, incident drills and recovery.
 - [`docs/ASSESSMENTS.md`](docs/ASSESSMENTS.md) — the 15 assessments and where each is implemented.
 - [`postman/EnterpriseX.postman_collection.json`](postman/EnterpriseX.postman_collection.json) —
