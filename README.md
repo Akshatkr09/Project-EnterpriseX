@@ -79,8 +79,8 @@ cp .env.example .env
 docker compose up -d db redis
 
 npm run install:all
-npm run db:migrate -w apps/api        # or: npm --prefix apps/api run db:migrate
-npm run db:seed -w apps/api
+npm run db:migrate
+npm run db:seed
 
 npm run dev:api        # terminal 1, :4000
 npm run dev:finance    # terminal 2, :8005
