@@ -110,10 +110,14 @@ Deploy finance first so the API can be pointed at its URL.
    ```
 
 5. **Create Web Service** and wait for the deploy.
-6. Verify:
+6. Copy the **real** service URL from the top of the Render service page. It is not always the name
+   you typed — if the name is taken Render appends a suffix, e.g.
+   `https://enterprisex-finance-a1b2.onrender.com`. The `YOUR-FINANCE-SERVICE` placeholders below
+   must be replaced with that exact URL.
+7. Verify:
    ```bash
-   curl https://enterprisex-finance.onrender.com/health/live
-   curl https://enterprisex-finance.onrender.com/health/ready
+   curl https://YOUR-FINANCE-SERVICE.onrender.com/health/live
+   curl https://YOUR-FINANCE-SERVICE.onrender.com/health/ready
    ```
    Both should return `200` / `status: ok`.
 
@@ -157,11 +161,11 @@ The data endpoints require `x-internal-token`; without it they return `401`, whi
    | `COOKIE_SECURE` | `true` |
    | `COOKIE_SAME_SITE` | `none` for Vercel ↔ Render domains (see step 7) |
    | `CORS_ORIGINS` | `https://your-project.vercel.app,https://*.vercel.app` |
-   | `FINANCE_SERVICE_URL` | `https://enterprisex-finance.onrender.com` |
+   | `FINANCE_SERVICE_URL` | `https://YOUR-FINANCE-SERVICE.onrender.com` |
    | `FINANCE_SERVICE_TOKEN` | exactly the finance service token |
    | `WEBHOOK_SECRET` | a random secret for provider webhooks |
    | `STORAGE_DIR` | `/tmp/storage` (ephemeral) |
-   | `MOCK_VENDOR_API_URL` | `https://enterprisex-api.onrender.com/api/v1/mock/vendor-api` |
+   | `MOCK_VENDOR_API_URL` | `https://YOUR-API-SERVICE.onrender.com/api/v1/mock/vendor-api` |
    | `MOCK_EMAIL_MODE` | `console` |
 
    Generate secrets:
@@ -172,16 +176,20 @@ The data endpoints require `x-internal-token`; without it they return `401`, whi
    `CORS_ORIGINS` accepts exact origins and `*` wildcards. `https://*.vercel.app` allows preview
    deployments; replace it with only your custom domain later if you prefer.
 
-4. **Create Web Service** and wait for the first deploy. The log should show:
+4. **Create Web Service**. When it is live, copy its **real** URL from the Render service page
+   (for example `https://enterprisex-api-a1b2.onrender.com`). Use that value everywhere
+   `YOUR-API-SERVICE` appears, including the Vercel environment variable in step 6.
+   A URL that returns a plain `Not Found` page is not your service — the subdomain is unclaimed.
+5. Wait for the first deploy. The log should show:
    ```text
    Prisma schema loaded ...
    Applying migration `20261207174116_init`
    EnterpriseX API listening
    ```
-5. Verify:
+6. Verify:
    ```bash
-   curl https://enterprisex-api.onrender.com/health/live
-   curl https://enterprisex-api.onrender.com/health/ready
+   curl https://YOUR-API-SERVICE.onrender.com/health/live
+   curl https://YOUR-API-SERVICE.onrender.com/health/ready
    ```
 
    Free Render services sleep after inactivity; the first request can take 30–60 seconds.
@@ -237,7 +245,7 @@ a database that contains real data.**
 
    | Key | Value |
    | --- | --- |
-   | `NEXT_PUBLIC_API_URL` | `https://enterprisex-api.onrender.com/api/v1` |
+   | `NEXT_PUBLIC_API_URL` | `https://YOUR-API-SERVICE.onrender.com/api/v1` |
 
    `NEXT_PUBLIC_*` is compiled into the browser bundle. Changing it later requires a **redeploy**,
    not just a restart.
@@ -299,10 +307,10 @@ Both providers issue TLS certificates automatically.
 ## 8. Verify the deployment end to end
 
 ```bash
-API=https://enterprisex-api.onrender.com/api/v1
+API=https://YOUR-API-SERVICE.onrender.com/api/v1
 WEB=https://your-project.vercel.app
 
-curl -fsS https://enterprisex-api.onrender.com/health/ready
+curl -fsS https://YOUR-API-SERVICE.onrender.com/health/ready
 curl -fsS -o /dev/null -w '%{http_code}\n' "$WEB/login"
 
 # Login and call a protected endpoint
@@ -375,6 +383,8 @@ To avoid deploying a red build, enable **Auto-Deploy: After CI Checks Pass** in 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Browser CORS error | Vercel URL missing from `CORS_ORIGINS` | add the exact origin or `https://*.vercel.app`, restart API |
+| Login says "Unable to sign in. Is the API running?" | wrong/unclaimed API host, or origin not in `CORS_ORIGINS` | open DevTools → Network, check the request URL; copy the real URL from Render into `NEXT_PUBLIC_API_URL`, add the Vercel origin, rebuild Vercel |
+| `*.onrender.com` returns a plain `Not Found` page | subdomain does not belong to a service (wrong name, deleted, or not created) | copy the URL from the Render dashboard; it may include a random suffix |
 | Logged out after 15 minutes | refresh cookie blocked | `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`, HTTPS, redeploy |
 | `401` on `/auth/refresh`, cookie absent | API and web on different sites with `Lax` | see above, or use custom domains under one parent |
 | Vercel shows old API URL | `NEXT_PUBLIC_*` is baked at build | change env and redeploy |
