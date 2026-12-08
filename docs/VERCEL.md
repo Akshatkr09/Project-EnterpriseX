@@ -266,6 +266,12 @@ npx tsx prisma/seed.ts
    `NEXT_PUBLIC_*` is compiled into the browser bundle. Changing it later requires a **redeploy**,
    not just a restart.
 
+   The web build also has the Render API URL for this project baked in as a fallback
+   (`apps/web/src/lib/api.ts`): if the variable is missing or still set to the old
+   `enterprisex-api.onrender.com` placeholder, the production build uses
+   `https://project-enterprisex-1.onrender.com/api/v1` instead of failing with
+   "Unable to sign in. Is the API running?".
+
 4. **Deploy**. Vercel gives you a URL like `https://enterprisex.vercel.app`.
 5. Open the URL and sign in with a demo account.
 
@@ -399,7 +405,7 @@ To avoid deploying a red build, enable **Auto-Deploy: After CI Checks Pass** in 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Browser CORS error | Vercel URL missing from `CORS_ORIGINS` | add the exact origin or `https://*.vercel.app`, restart API |
-| Login says "Unable to sign in. Is the API running?" | wrong/unclaimed API host, or origin not in `CORS_ORIGINS` | open DevTools → Network, check the request URL; copy the real URL from Render into `NEXT_PUBLIC_API_URL`, add the Vercel origin, rebuild Vercel |
+| Login says "Unable to sign in. Is the API running?" | API asleep, wrong host, or origin not allowed | wait 30–60 s and retry; open DevTools → Network to see the request URL; the current build never uses the old placeholder host |
 | `*.onrender.com` returns a plain `Not Found` page | subdomain does not belong to a service (wrong name, deleted, or not created) | copy the URL from the Render dashboard; it may include a random suffix |
 | Logged out after 15 minutes | refresh cookie blocked | `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`, HTTPS, redeploy |
 | `401` on `/auth/refresh`, cookie absent | API and web on different sites with `Lax` | see above, or use custom domains under one parent |
