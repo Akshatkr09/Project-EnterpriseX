@@ -54,8 +54,9 @@ Create a dedicated database if you prefer:
 CREATE DATABASE enterprisex;
 ```
 
-`FINANCE_DATABASE_URL` can use the same URL (the finance service is read-only by design). For a
-stronger setup, create a read-only PostgreSQL role for the finance service.
+Also use the **direct** URL for `FINANCE_DATABASE_URL`. The finance service is read-only, but it
+uses `asyncpg` with prepared statements, which are not safe through a transaction-mode pooler.
+For a stronger setup, create a read-only PostgreSQL role for the finance service.
 
 ## 2. Create Redis (Upstash, optional)
 
@@ -92,8 +93,11 @@ Deploy finance first so the API can be pointed at its URL.
 
    | Key | Value |
    | --- | --- |
-   | `FINANCE_DATABASE_URL` | your Neon connection string |
+   | `FINANCE_DATABASE_URL` | your Neon **direct** connection string |
    | `FINANCE_SERVICE_TOKEN` | a long random secret (save it; the API needs the same value) |
+
+   Optional: `FINANCE_DATABASE_SSL` overrides TLS detection (`require`, `verify-full`, `disable`).
+   Leave it unset for normal Neon/Render use.
 
    Generate the token locally:
    ```bash
@@ -351,7 +355,8 @@ To avoid deploying a red build, enable **Auto-Deploy: After CI Checks Pass** in 
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `FINANCE_DATABASE_URL` | yes | Neon URL; read-only role recommended |
+| `FINANCE_DATABASE_URL` | yes | Neon **direct** URL; read-only role recommended |
+| `FINANCE_DATABASE_SSL` | no | `require` (default for remote), `verify-full`, or `disable` |
 | `FINANCE_SERVICE_TOKEN` | yes | shared with the API |
 
 ### Vercel web
@@ -372,6 +377,8 @@ To avoid deploying a red build, enable **Auto-Deploy: After CI Checks Pass** in 
 | Reports return `503` | finance asleep/unhealthy or token mismatch | open finance `/health/ready`; compare tokens; wait for cold start |
 | Finance returns `401` on reports | API token differs | set identical `FINANCE_SERVICE_TOKEN` on both services |
 | `prisma migrate deploy` fails | wrong URL, or pooled URL used for migrations | use the direct Neon URL |
+| Finance reports `SSL required` / cannot connect | pooled URL or TLS disabled | use the direct URL; set `FINANCE_DATABASE_SSL=require` |
+| Finance logs prepared-statement errors | pooled PgBouncer connection | use the direct Neon URL (no `-pooler`) |
 | First request takes ~1 minute | Render free instance sleeping | expected; use Starter for always-on |
 | Uploaded documents disappear | Render container filesystem is ephemeral | add a Render Disk (and fix ownership) or implement S3 storage |
 | Login works but all data calls 403 | user lacks the permission for that module | use an appropriate demo role |

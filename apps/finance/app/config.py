@@ -26,6 +26,8 @@ class Settings:
         "postgresql://enterprisex:enterprisex@localhost:5450/enterprisex",
     )
     internal_token: str = os.getenv("FINANCE_SERVICE_TOKEN", "dev-internal-token-change-me")
+    # Empty means "auto": TLS for remote hosts, no TLS for localhost.
+    database_ssl: str = os.getenv("FINANCE_DATABASE_SSL", "").strip().lower()
     app_name: str = "EnterpriseX Finance Service"
     version: str = "1.0.0"
 
