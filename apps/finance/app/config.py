@@ -11,7 +11,12 @@ from dotenv import load_dotenv
 
 
 # Load local env files for development; container env vars always win.
-for candidate in (Path(__file__).resolve().parents[1] / ".env", Path(__file__).resolve().parents[3] / ".env"):
+# The service root is apps/finance both locally and in the image (/srv).
+_service_root = Path(__file__).resolve().parents[1]
+_candidates = [_service_root / ".env"]
+if len(_service_root.parents) > 1:
+    _candidates.append(_service_root.parents[1] / ".env")
+for candidate in _candidates:
     load_dotenv(candidate, override=False)
 
 

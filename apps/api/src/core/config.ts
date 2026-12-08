@@ -30,7 +30,7 @@ const schema = z.object({
   STORAGE_DIR: z.string().default("./storage"),
   MOCK_VENDOR_API_URL: z.string().default("http://localhost:4000/api/v1/mock/vendor-api"),
   MOCK_EMAIL_MODE: z.string().default("console"),
-  CORS_ORIGINS: z.string().default("http://localhost:3100"),
+  CORS_ORIGINS: z.string().default("http://localhost:3100,http://127.0.0.1:3100"),
 });
 
 const parsed = schema.safeParse(process.env);

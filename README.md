@@ -52,7 +52,7 @@ docker compose up -d --build  # db, redis, finance, api, web
 docker compose --profile seed run --rm seed
 ```
 
-Open <http://localhost:3100> and sign in with a demo account (password `Password123!`):
+Open <http://127.0.0.1:3100> and sign in with a demo account (password `Password123!`):
 
 | Email | Role | Approval limit |
 | --- | --- | --- |
@@ -65,9 +65,9 @@ Open <http://localhost:3100> and sign in with a demo account (password `Password
 
 Endpoints once the stack is up:
 
-- Web: <http://localhost:3100>
-- API: <http://localhost:4000>
-- Swagger UI: <http://localhost:4000/docs> (spec at `/api/v1/openapi.json`)
+- Web: <http://127.0.0.1:3100>
+- API: <http://127.0.0.1:4000>
+- Swagger UI: <http://127.0.0.1:4000/docs> (spec at `/api/v1/openapi.json`)
 - Health: `/health/live`, `/health/ready`; Prometheus text at `/metrics`
 
 ## Local development (without containers for the apps)
